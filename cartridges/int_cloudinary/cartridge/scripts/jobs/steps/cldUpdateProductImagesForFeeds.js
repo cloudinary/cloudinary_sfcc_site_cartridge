@@ -55,7 +55,7 @@ function writeProductFileContent(cloudinaryUrlStreamWriter, productSearchHitsItr
     var variantsID;
     var variationAttrValueID;
     var sfccAltText;
-    var mainImgsMetadata;
+    var altTextSourceMetadata;
     var altTextLocales = params.enableAltText ? cloudinaryHelper.getAltTextLocales() : [];
     var imgVariantsUnSorted;
     var imgVariantsSorted = {};
@@ -136,7 +136,7 @@ function writeProductFileContent(cloudinaryUrlStreamWriter, productSearchHitsItr
 
                     try {
                         sfccAltText = null;
-                        mainImgsMetadata = [];
+                        altTextSourceMetadata = null;
                         var imgAssetsContainer = imgAssetsSorted.resources;
 
                         for (let imgContainer of imgAssetsContainer) {
@@ -148,15 +148,14 @@ function writeProductFileContent(cloudinaryUrlStreamWriter, productSearchHitsItr
                                 return data.external_id === cloudinaryConstants.SFCC_IS_MAIN && data.value.value === cloudinaryConstants.TRUE;
                             });
 
-                            if (!empty(isAltText) && isAltText[0].value) {
-                                mainImgsMetadata.push(imgContainer.metadata);
+                            if (empty(altTextSourceMetadata) && !empty(isAltText) && isAltText[0].value) {
+                                altTextSourceMetadata = imgContainer.metadata;
                             }
 
-                            if (empty(sfccAltText) && !empty(altText) && altText[0].value && !empty(isAltText) && isAltText[0].value) {
+                            if (!empty(altText) && altText[0].value && !empty(isAltText) && isAltText[0].value) {
                                 sfccAltText = altText[0].value;
-                                if (altTextLocales.length === 0) {
-                                    break;
-                                }
+                                altTextSourceMetadata = imgContainer.metadata;
+                                break;
                             }
                         }
                     } catch (ex) {
@@ -171,13 +170,12 @@ function writeProductFileContent(cloudinaryUrlStreamWriter, productSearchHitsItr
                     for (let altTextLocale of altTextLocales) {
                         var localizedAltText = null;
                         var altTextExternalId = cloudinaryHelper.getAltTextSMDExternalId(altTextLocale);
-                        for (let mainImgMetadata of mainImgsMetadata) {
-                            var localizedAltTextData = mainImgMetadata.filter(function (data) {
+                        if (!empty(altTextSourceMetadata)) {
+                            var localizedAltTextData = altTextSourceMetadata.filter(function (data) {
                                 return data.external_id === altTextExternalId;
                             });
                             if (!empty(localizedAltTextData) && localizedAltTextData[0].value) {
                                 localizedAltText = localizedAltTextData[0].value;
-                                break;
                             }
                         }
                         cloudinaryUrlStreamWriter.writeStartElement('custom-attribute');

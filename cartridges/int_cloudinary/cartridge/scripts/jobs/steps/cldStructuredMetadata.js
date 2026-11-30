@@ -32,9 +32,28 @@ module.exports.Start = function (args) {
     });
 
     try {
-        cloudinaryMetadataSvc.createMetadataSchemeCld(schema);
+        var existingFields = cloudinaryMetadataSvc.fetchMetadata();
+        if (!existingFields) {
+            return new Status(Status.ERROR, 'ERROR', 'Unable to retrieve the existing metadata fields from Cloudinary');
+        }
+
+        var existingExternalIds = existingFields.map(function (field) {
+            return field.external_id;
+        });
+        var missingFields = schema.filter(function (field) {
+            return existingExternalIds.indexOf(field.external_id) === -1;
+        });
+        if (missingFields.length === 0) {
+            return new Status(Status.OK, 'OK', 'All metadata fields already exist');
+        }
+
+        var cldResponse = cloudinaryMetadataSvc.createMetadataSchemeCld(missingFields);
+        if (!cldResponse.ok) {
+            return new Status(Status.ERROR, 'ERROR', 'Error occurred while creating metadata fields: ' + cldResponse.message);
+        }
     } catch (e) {
         jobLogger.error('Error occurred while creating metadata, message: {0} at: line number {1}', e.message, e.lineNumber);
+        return new Status(Status.ERROR, 'ERROR', e.message);
     }
 
     return new Status(Status.OK);

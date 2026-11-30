@@ -782,14 +782,25 @@ cloudinary.getAltTextLocales = function () {
         return altTextLocales;
     }
 
-    var allowedLocales = Site.getCurrent().getAllowedLocales();
+    var allowedLocales = Site.getCurrent().getAllowedLocales().toArray();
+    var droppedLocales = [];
     for (var i = 0; i < configuredLocales.length; i++) {
-        var locale = configuredLocales[i];
-        if (locale !== 'default' && allowedLocales.contains(locale)) {
-            altTextLocales.push(locale);
-        } else {
-            logger.warn('Alt text locale {0} is not allowed for the current site, skipping it.', locale);
+        var normalizedLocale = String(configuredLocales[i]).trim().toLowerCase().replace(/-/g, '_');
+        var matchedLocale = null;
+        for (var j = 0; j < allowedLocales.length; j++) {
+            if (allowedLocales[j] !== 'default' && allowedLocales[j].toLowerCase() === normalizedLocale) {
+                matchedLocale = allowedLocales[j];
+                break;
+            }
         }
+        if (empty(matchedLocale)) {
+            droppedLocales.push(configuredLocales[i]);
+        } else if (altTextLocales.indexOf(matchedLocale) === -1) {
+            altTextLocales.push(matchedLocale);
+        }
+    }
+    if (droppedLocales.length > 0) {
+        logger.warn('Alt text locales not allowed for the current site were skipped: {0}', droppedLocales.join(', '));
     }
     return altTextLocales;
 };

@@ -771,4 +771,43 @@ cloudinary.filterPGWMediaSettings = function (pgwSettings) {
     return filteredMediaSettings;
 };
 
+cloudinary.getAltTextLocales = function () {
+    var Site = require('dw/system/Site');
+    var logger = require('dw/system/Logger').getLogger('Cloudinary', 'UPLOAD');
+    var prefs = require('*/cartridge/scripts/util/cloudinaryConstants');
+
+    var altTextLocales = [];
+    var configuredLocales = prefs.CLD_ALT_TEXT_LOCALES;
+    if (empty(configuredLocales)) {
+        return altTextLocales;
+    }
+
+    var allowedLocales = Site.getCurrent().getAllowedLocales().toArray();
+    var droppedLocales = [];
+    for (var i = 0; i < configuredLocales.length; i++) {
+        var normalizedLocale = String(configuredLocales[i]).trim().toLowerCase().replace(/-/g, '_');
+        var matchedLocale = null;
+        for (var j = 0; j < allowedLocales.length; j++) {
+            if (allowedLocales[j] !== 'default' && allowedLocales[j].toLowerCase() === normalizedLocale) {
+                matchedLocale = allowedLocales[j];
+                break;
+            }
+        }
+        if (empty(matchedLocale)) {
+            droppedLocales.push(configuredLocales[i]);
+        } else if (altTextLocales.indexOf(matchedLocale) === -1) {
+            altTextLocales.push(matchedLocale);
+        }
+    }
+    if (droppedLocales.length > 0) {
+        logger.warn('Alt text locales not allowed for the current site were skipped: {0}', droppedLocales.join(', '));
+    }
+    return altTextLocales;
+};
+
+cloudinary.getAltTextSMDExternalId = function (locale) {
+    var prefs = require('*/cartridge/scripts/util/cloudinaryConstants');
+    return prefs.SFCC_ALTTEXT_EXTERNAL_ID + '_' + locale.toLowerCase().replace(/_/g, '-');
+};
+
 module.exports = cloudinary;

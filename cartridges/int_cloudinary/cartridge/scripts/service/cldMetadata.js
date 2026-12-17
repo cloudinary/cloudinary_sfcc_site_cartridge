@@ -89,7 +89,6 @@ function createMetadataSchemeCld(schema) {
         try {
             result = service.call(field);
             if (result.ok && result.error === 0) {
-                cldResponse.ok = true;
                 cldResponse.result[field.label] = result.object;
                 logger.info('Metadata fields: {0} is created successfully.', result.object.label);
             } else {
